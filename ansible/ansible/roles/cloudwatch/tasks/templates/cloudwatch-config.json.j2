@@ -1,0 +1,30 @@
+{
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/var/log/{{ project_name }}-{{ env_name }}/app.log",
+            "log_group_name": "{{ cloudwatch_log_prefix }}/{{ project_name }}-{{ env_name }}/frontend",
+            "log_stream_name": "{instance_id}"
+          },
+          {
+            "file_path": "/var/log/{{ project_name }}-{{ env_name }}/error.log",
+            "log_group_name": "{{ cloudwatch_log_prefix }}/{{ project_name }}-{{ env_name }}/frontend",
+            "log_stream_name": "{instance_id}-error"
+          },
+          {
+            "file_path": "/var/log/nginx/{{ project_name }}-{{ env_name }}_access.log",
+            "log_group_name": "{{ cloudwatch_log_prefix }}/{{ project_name }}-{{ env_name }}/nginx",
+            "log_stream_name": "{instance_id}-access"
+          },
+          {
+            "file_path": "/var/log/nginx/{{ project_name }}-{{ env_name }}_error.log",
+            "log_group_name": "{{ cloudwatch_log_prefix }}/{{ project_name }}-{{ env_name }}/nginx",
+            "log_stream_name": "{instance_id}-error"
+          }
+        ]
+      }
+    }
+  }
+}

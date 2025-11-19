@@ -1,0 +1,40 @@
+---
+- name: Ensure devteam user exists
+  ansible.builtin.user:
+    name: ubuntu
+    shell: /bin/bash
+    create_home: yes
+    state: present
+
+- name: Ensure app parent directory exists
+  file:
+    path: "{{ app_path | dirname }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Create app directory (if not exist)
+  file:
+    path: "{{ app_path }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+    recurse: yes
+
+- name: Ensure application log dir exists
+  file:
+    path: "/var/log/{{ project_name }}-{{ env_name }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Ensure /var/log/nginx exists
+  file:
+    path: /var/log/nginx
+    state: directory
+    owner: root
+    group: adm
+    mode: '0755'

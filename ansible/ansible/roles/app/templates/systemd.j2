@@ -1,0 +1,19 @@
+[Unit]
+Description={{ project_name }} Next.js App ({{ env_name }})
+After=network.target
+
+[Service]
+Type=simple
+User=devteam
+WorkingDirectory={{ app_path }}
+Environment=PORT={{ app_port }}
+Environment=NODE_ENV={{ env_name }}
+ExecStart=/usr/bin/env pnpm start
+Restart=always
+RestartSec=5
+# Write stdout/stderr to files for the CloudWatch agent to collect
+StandardOutput=file:/var/log/{{ project_name }}-{{ env_name }}/app.log
+StandardError=file:/var/log/{{ project_name }}-{{ env_name }}/error.log
+
+[Install]
+WantedBy=multi-user.target

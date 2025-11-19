@@ -1,0 +1,45 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install base packages
+  apt:
+    name:
+      - git
+      - nginx
+      - curl
+      - build-essential
+      - python3
+      - python3-pip
+      - unzip
+      - software-properties-common
+      - certbot
+      - python3-certbot-nginx
+    state: present
+
+- name: Add NodeSource repo for Node 20
+  ansible.builtin.shell: |
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+  args:
+    warn: false
+  changed_when: false
+
+- name: Install nodejs
+  apt:
+    name: nodejs
+    state: present
+
+- name: Ensure pnpm installer for user devteam
+  become_user: devteam
+  ansible.builtin.shell: |
+    curl -fsSL https://get.pnpm.io/install.sh | sh -
+  args:
+    creates: /home/devteam/.local/share/pnpm
+
+- name: Ensure pm2 installed globally for root (optional)
+  npm:
+    name: pm2
+    global: yes
+    state: present

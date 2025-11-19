@@ -1,0 +1,18 @@
+---
+- name: ONE playbook for staging and production
+  hosts: all
+  become: true
+  vars_files:
+    - group_vars/all/vault.yml    # encrypted - will prompt if using --ask-vault-pass
+  pre_tasks:
+    - name: Ensure vault has deploy_private_key
+      assert:
+        that:
+          - deploy_private_key is defined
+        fail_msg: "deploy_private_key must be set in group_vars/all/vault.yml (use ansible-vault)."
+
+  roles:
+    - common
+    - deps
+    - app
+    - cloudwatch

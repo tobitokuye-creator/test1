@@ -1,0 +1,9 @@
+env_name: prod
+project_name: baihu
+repo_branch: main
+git_repo: "git@github.com:donhasmo/visual-manifestation-FE.git"
+app_path: "/home/ubuntu/visual-manifestation-FE/manifest-web"
+domain_name: "baihu.emerj.net"
+app_port: 3000
+api_port: 3001
+cloudwatch_log_prefix: "/ec2/prod"

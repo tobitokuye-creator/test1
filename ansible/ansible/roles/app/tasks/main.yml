@@ -1,0 +1,103 @@
+---
+- name: Create .ssh dir for deploy key
+  file:
+    path: /home/ubuntu/.ssh
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0700'
+
+- name: Write deploy private key from vault
+  copy:
+    content: "{{ deploy_private_key }}"
+    dest: /home/ubuntu/.ssh/id_ed25519
+    owner: ubuntu
+    group: ubuntu
+    mode: '0600'
+
+- name: Ensure GitHub known_hosts entry
+  known_hosts:
+    name: github.com
+    key: "{{ lookup('pipe','ssh-keyscan -t ed25519 github.com 2>/dev/null') }}"
+    path: /home/ubuntu/.ssh/known_hosts
+    owner: ubuntu
+    mode: '0644'
+
+- name: Clone or update repository
+  git:
+    repo: "{{ git_repo }}"
+    dest: "{{ app_path }}"
+    version: "{{ repo_branch }}"
+    key_file: /home/ubuntu/.ssh/id_ed25519
+    accept_hostkey: yes
+    force: yes
+    update: yes
+  become_user: ubuntu
+
+- name: Copy environment specific secrets file to remote .env
+  copy:
+    src: "secrets/{{ 'staging.env' if env_name == 'staging' else 'prod.env' }}"
+    dest: "{{ app_path }}/.env"
+    owner: devteam
+    group: devteam
+    mode: '0600'
+
+- name: Ensure node deps installed (pnpm)
+  become_user: ubuntu
+  shell: |
+    export PATH="$HOME/.local/share/pnpm:$PATH"
+    pnpm install --frozen-lockfile || pnpm install
+  args:
+    chdir: "{{ app_path }}"
+    warn: false
+
+- name: Build the application
+  become_user: ubuntu
+  shell: |
+    export PATH="$HOME/.local/share/pnpm:$PATH"
+    pnpm run build
+  args:
+    chdir: "{{ app_path }}"
+    warn: false
+
+- name: Template systemd unit
+  template:
+    src: systemd.j2
+    dest: /etc/systemd/system/manifest-web.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - systemd-daemon-reload
+    - restart-manifest-web
+
+- name: Template nginx site for frontend
+  template:
+    src: nginx.j2
+    dest: /etc/nginx/sites-available/manifest-web
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload-nginx
+
+- name: Ensure nginx site enabled
+  file:
+    src: /etc/nginx/sites-available/manifest-web
+    dest: /etc/nginx/sites-enabled/manifest-web
+    state: link
+    force: yes
+
+- name: Touch nginx log files so CloudWatch agent can read them
+  file:
+    path: "/var/log/nginx/{{ project_name }}-{{ env_name }}_access.log"
+    state: touch
+    owner: www-data
+    group: adm
+    mode: '0644'
+
+- name: Obtain/renew certificate via certbot (idempotent)
+  ansible.builtin.shell: |
+    certbot --nginx -d {{ domain_name }} --non-interactive --agree-tos --email admin@{{ domain_name }} || true
+  args:
+    warn: false

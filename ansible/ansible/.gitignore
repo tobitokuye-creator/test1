@@ -1,0 +1,6 @@
+secrets/
+*.retry
+.vault_pass
+*.env
+group_vars/all/vault.yml
+
